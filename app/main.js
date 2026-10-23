@@ -14,17 +14,29 @@
   var FULL = 'Home holds nine apps. Remove one first.', LAST = 'Home needs one app';
 
   var PRIMARY_APPS = [
+    { id: 'samsung', name: 'Samsung Home', mark: true, system: true, markIcon: 'home', appId: null },
     { id: 'stremio', name: 'Stremio', mark: true, appId: 'IkWsFHtOY9.Stremio' },
     { id: 'netflix', name: 'Netflix', mark: true, appId: 'org.tizen.netflix-app' },
     { id: 'disneyplus', name: 'Disney+', mark: true, appId: 'MCmYXNxgcu.DisneyPlus' },
     { id: 'youtube', name: 'YouTube', mark: true, appId: '9Ur5IzDKqV.TizenYouTube' },
     { id: 'appletv', name: 'Apple TV', mark: true, appId: 'com.samsung.tv.aria-video' },
-    { id: 'primevideo', name: 'Prime Video', mark: true, appId: 'org.tizen.primevideo' },
+    { id: 'primevideo', name: 'Prime Video', mark: true, appId: 'evKhCgZelL.AmazonIgnitionLauncher2' },
     { id: 'abciview', name: 'ABC iview', mark: true, appId: 'mWK87Xghap.ABCiview' },
     { id: 'sbs', name: 'SBS On Demand', mark: true, appId: 'OyE7OuxlUi.SBSOnDemand' },
     { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' }
   ];
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
+  var DEFAULT_HOME = ['samsung', 'netflix', 'disneyplus', 'youtube', 'appletv', 'primevideo'];
+  /* Brand-coloured launcher tiles: {bg, ink}. Marks are the existing monochrome paths, recoloured. */
+  var BRAND_TILES = {
+    samsung: { bg: '#1428a0', ink: '#ffffff' }, netflix: { bg: '#000000', ink: '#e50914' },
+    youtube: { bg: '#ffffff', ink: '#ff0000' }, disneyplus: { bg: '#0a1c64', ink: '#ffffff' },
+    appletv: { bg: '#000000', ink: '#ffffff' }, primevideo: { bg: '#1399ff', ink: '#ffffff' },
+    applemusic: { bg: '#fa233b', ink: '#ffffff' }, abciview: { bg: '#ffffff', ink: '#111111' },
+    sbs: { bg: '#000000', ink: '#ffffff' }, stremio: { bg: '#8b5cf6', ink: '#ffffff' },
+    spotify: { bg: '#1db954', ink: '#ffffff' }, hbomax: { bg: '#000000', ink: '#ffffff' },
+    tubi: { bg: '#7408ff', ink: '#ffffff' }
+  };
   var WALLS = window.CleanFrameWallpapers || [{ id: 'misty', name: 'Misty coast', tone: 'light', ut: { tr: 'mist', br: 'mist' }, frostVeil: .20 }];
   var ADAPTIVE_INK = window.CleanFrameAdaptiveInk || {};
   WALLS.forEach(function (w) { w.ut = w.ut || { tr: 'light', br: 'light' }; w.frostVeil = w.frostVeil || .12; });
@@ -128,23 +140,41 @@
     };
     im.src = ICONS + id + '.svg';
   }
+  /* Fit a mark of metrics m into a box×box square, optically centred; returns inline style. */
+  function markFit(m, box, size) {
+    if (!m) return 'width:' + px(box) + ';height:' + px(box) + ';left:0;top:0;object-fit:contain';
+    var weight = clamp(Math.pow(0.45 / m.fill, 0.3), 0.84, 1.25);
+    var k = Math.min(box / m.w, box / m.h, size * weight / Math.sqrt(m.w * m.h)), s = m.n * k;
+    return 'width:' + px(s) + ';height:' + px(s) + ';left:' + px(box / 2 - (m.x + m.w / 2) * k) + ';top:' + px(box / 2 - (m.y + m.h / 2) * k);
+  }
   /* Optical placement is identical for the CSS mask and the image fallback. */
-  function markHtml(id, w, h, size) {
-    var m = window.FrameIconMetrics && window.FrameIconMetrics[id], st;
-    if (m) {
-      var weight = clamp(Math.pow(0.45 / m.fill, 0.3), 0.84, 1.25);
-      var k = Math.min(w / m.w, h / m.h, size * weight / Math.sqrt(m.w * m.h)), s = m.n * k;
-      st = 'width:' + px(s) + ';height:' + px(s) + ';left:' + px(w / 2 - (m.x + m.w / 2) * k) + ';top:' + px(h / 2 - (m.y + m.h / 2) * k);
-    } else st = 'width:' + w + 'px;height:' + h + 'px;left:0;top:0;object-fit:contain';
+  function markHtml(id, w, h, size, tile) {
+    var m = window.FrameIconMetrics && window.FrameIconMetrics[id];
     probeMark(id);
-    return '<span class="mark' + (markProbes[id] === 'bad' ? ' is-bad' : '') + '" data-mark="' + id + '" style="width:' + w + 'px;height:' + h + 'px">'
-      + (maskSupport ? '<span class="mk" style="' + st + ';-webkit-mask-image:url(' + ICONS + id + '.svg);mask-image:url(' + ICONS + id + '.svg)"></span>' : '<img alt="" src="' + ICONS + id + '.svg" style="' + st + '">') + '</span>';
+    var bad = markProbes[id] === 'bad' ? ' is-bad' : '';
+    if (tile) {
+      var box = Math.round(Math.min(w, h) * 1.35), inner = Math.round(box * 0.56);
+      var st = markFit(m, inner, size * 0.78);
+      var mk = maskSupport
+        ? '<span class="mk" style="' + st + ';background:' + tile.ink + ';-webkit-mask-image:url(' + ICONS + id + '.svg);mask-image:url(' + ICONS + id + '.svg)"></span>'
+        : '<img alt="" src="' + ICONS + id + '.svg" style="' + st + '">';
+      var chip = 'width:' + px(box) + ';height:' + px(box) + ';left:' + px((w - box) / 2) + ';top:' + px((h - box) / 2) + ';background:' + tile.bg;
+      return '<span class="mark chip-mark' + bad + '" data-mark="' + id + '" style="width:' + w + 'px;height:' + h + 'px">'
+        + '<span class="chip" style="' + chip + '"><span class="chip-logo" style="width:' + px(inner) + ';height:' + px(inner) + '">' + mk + '</span></span></span>';
+    }
+    var fit = markFit(m, Math.min(w, h), size), full = m ? fit : 'width:' + w + 'px;height:' + h + 'px;left:0;top:0;object-fit:contain';
+    return '<span class="mark' + bad + '" data-mark="' + id + '" style="width:' + w + 'px;height:' + h + 'px">'
+      + (maskSupport ? '<span class="mk" style="' + full + ';-webkit-mask-image:url(' + ICONS + id + '.svg);mask-image:url(' + ICONS + id + '.svg)"></span>' : '<img alt="" src="' + ICONS + id + '.svg" style="' + full + '">') + '</span>';
   }
   function appMark(a, w, h, size) {
-    if (a.mark && (maskSupport || S.c.bg !== 'light')) return markHtml(a.brand || a.id, w, h, size);
+    var markId = a.markIcon || a.brand || a.id, tile = a.mark ? (BRAND_TILES[a.id] || BRAND_TILES[a.brand] || BRAND_TILES[markId]) : null;
+    if (a.mark && (tile || maskSupport || S.c.bg !== 'light')) return markHtml(markId, w, h, size, tile);
     var words = a.name.split(/\s+/), letters = words[0].charAt(0) + (words.length > 1 ? words[1].charAt(0) : '');
-    return '<span class="mark monogram' + (a.icon ? ' native-icon' : '') + '" style="width:' + w + 'px;height:' + h + 'px;font-size:' + Math.round(size * .65) + 'px"><span>' + esc(letters.toUpperCase()) + '</span>'
-      + (a.icon ? '<img alt="" data-native-icon="true" src="' + esc(a.icon) + '">' : '') + '</span>';
+    var box = Math.round(Math.min(w, h) * 1.35);
+    var chip = 'width:' + px(box) + ';height:' + px(box) + ';left:' + px((w - box) / 2) + ';top:' + px((h - box) / 2);
+    return '<span class="mark monogram' + (a.icon ? ' native-icon' : '') + '" style="width:' + w + 'px;height:' + h + 'px;font-size:' + Math.round(size * .6) + 'px">'
+      + '<span class="chip chip-plain" style="' + chip + '"><span class="chip-letters">' + esc(letters.toUpperCase()) + '</span>'
+      + (a.icon ? '<img alt="" data-native-icon="true" src="' + esc(a.icon) + '">' : '') + '</span></span>';
   }
   function smallMark(a) { return appMark(a, 56, 44, 36); }
   var measureCanvas = document.createElement('canvas'), measureContext = measureCanvas.getContext('2d'), measureSpan = document.createElement('span');
@@ -338,7 +368,9 @@
       if (!app(id) && id.indexOf('.') > 0) APPS.push({ id: id, appId: id, name: id.split('.').pop(), mark: false });
       if (app(id)) h.push(id);
     });
-    if (!h.length) h = PRIMARY.slice();
+    if (!h.length) h = DEFAULT_HOME.slice();
+    /* One-time: surface the Samsung Home shortcut on modern layouts saved before it existed. */
+    else if (!s.sys1 && s.look && typeof s.look === 'object' && h.indexOf('samsung') < 0 && h.length < CAP) h.unshift('samsung');
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
@@ -346,13 +378,13 @@
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
       home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
-      mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed')
+      mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'), sys1: true
     };
   }
   function serialise(c) {
     var out = {}, id;
     Object.keys(c).forEach(function (key) { out[key] = c[key]; });
-    out.version = 2; out.look = lookOf(c); out.dock = c.home.slice(); out.wallpaper = c.wall;
+    out.version = 2; out.sys1 = true; out.look = lookOf(c); out.dock = c.home.slice(); out.wallpaper = c.wall;
     out.theme = c.layout === 'list' ? 'list' : 'shore';
     out.appRecords = [];
     c.home.concat(c.recent).forEach(function (key) {
@@ -459,6 +491,7 @@
   function launch(id) {
     var a = app(id), c;
     if (!a || busy) return;
+    if (a.system) { S.press = id; S.lastLaunch = a.name; perform(a.name, FrameDevice.home); return; }
     if (S.c.home.indexOf(id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = id; write(c, 'Last app'); }
     S.press = id; S.lastLaunch = a.name;
     perform(a.name, function (done) { FrameDevice.launchApp(a.appId, done); });
@@ -711,7 +744,10 @@
   /* ---------- B: two-zone Home editor ---------- */
   function otherGroups() {
     var rec = S.c.recent.filter(function (id) { return !onHome(id) && app(id); });
-    return { recent: rec, rest: ALPHA.filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
+    var rest = ALPHA.filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; });
+    /* System shortcuts (e.g. Samsung Home) aren't installed apps, so keep them re-addable here. */
+    PRIMARY_APPS.forEach(function (a) { if (a.system && !onHome(a.id) && rec.indexOf(a.id) < 0 && rest.indexOf(a.id) < 0) rest.unshift(a.id); });
+    return { recent: rec, rest: rest };
   }
   function otherList() { var o = otherGroups(); return o.recent.concat(o.rest); }
   function editorCut() { return 5; }
@@ -1151,8 +1187,8 @@
   }
 
   function dockGeom(n) {
-    var m = DOCK_MODES[S.c.apps], vis = Math.max(1, Math.min(5, n)), shelfW = vis * m.pitch - 8, w = shelfW + 32;
-    var broad = S.geom === 'broad' && n > 5;
+    var m = DOCK_MODES[S.c.apps], vis = Math.max(1, Math.min(6, n)), shelfW = vis * m.pitch - 8, w = shelfW + 32;
+    var broad = S.geom === 'broad' && n > 6;
     if (n < 0) { w = 912; shelfW = 880; }
     else if (broad) { w = 1728; shelfW = 1696; }
     return { x: Math.round((1920 - w) / 2), y: 908 - m.th - 32, h: m.th + 32, w: w, shelf: shelfW, vis: vis, broad: broad, empty: n < 0, tw: m.tw, th: m.th, pitch: m.pitch };
