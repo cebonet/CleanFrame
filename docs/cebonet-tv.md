@@ -89,6 +89,45 @@ risk of leaving Home/startup unreachable. Per the setup guide's own rule, this i
 A read-only compatibility probe lives at `.local/native-home/probe.py` (ignored); it
 performs no writes and was not run to completion in this environment.
 
+### No-root key-rule carrier: tested, does not work
+
+On 2026-12-07 a signed rule-carrier TPK (`XF86Home → s5HBZgJoOn.CleanFrame`, the
+`gtalusan/samsung-tizen-homekey` manifest shape that works on Tizen 5.5) was installed
+here and tested from Netflix, YouTube and an HDMI input, before and after a full mains
+power cycle. The Home button kept opening Samsung's own Home panel in every case, with
+no Smart Hub flash and no hand-off.
+
+Conclusion for this firmware (`T-MSMDEUC-1500.9`): Tizen 5.0 does not honour
+app-context rules added by a sideloaded package; Samsung's built-in `key_filter` rule
+keeps exclusive priority. The only reported 5.0 success replaced that protected rule
+in place, which needs the foothold this route was meant to avoid. The carrier was
+left installed but updated to a rule-less 1.0.1 build; this TV's `sdbd` refuses all
+uninstall commands (`vd_appuninstall`, `app_uninstall` and the `tizen uninstall`
+path all fail), so the hidden service package cannot be removed over SDB. It has no
+visible effect and does not appear in the app grid.
+
+The physical Home button therefore still opens Samsung's own Home, and the Samsung
+Home tile inside CleanFrame remains the way back.
+
+### Prior art for this model
+
+No public report roots or remaps Home on an LS03R / 2019 Frame. The closest verified
+work, recorded as context rather than authorisation:
+
+- **GQ65Q70RGTXZG (2019 Q70R), `T-MSMDEUC-1500.9`** — USB exFAT kernel exploit
+  physically verified by `Luminger/samsung-tv-usb-root` (root Bash, UEP bypass,
+  root Dropbear). This TV runs the same firmware build and kernel (4.1.10); the Frame
+  is not in the verified model list, and its One Connect USB path is untested.
+- **QN65Q80RAFXZA (2019 Q80R), `T-MSMAKUC-1500.5`** — rooted and running Vetro
+  through a local compatibility port (Vetro issue #35); not supported by stock tooling.
+- **QN55LS03AAFXZA (2021 Frame), Tizen 6.0** — rooted via the SVE-2025-50109 SDB
+  package-name injection; that injection is filtered out on this TV's Tizen 5.0 `sdbd`.
+- **UE55RU7172UXXH, `T-MSLDEUC-1500.9`** — the only 5.0 Home remap on record
+  (`chutovkatest`); Muse-L, a different platform family from this TV's Muse.M.
+
+A 2022 Frame Home remap without root is also reported, on a newer Tizen generation
+with different native routing.
+
 ## Build, sign and install (summary)
 
 Standard flow with the workspace-local SDK and this owner's signing profile:
