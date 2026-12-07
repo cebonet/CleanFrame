@@ -15,6 +15,7 @@
 
   var PRIMARY_APPS = [
     { id: 'samsung', name: 'Samsung Home', mark: true, system: true, markIcon: 'home', appId: null },
+    { id: 'homeframe', name: 'Home', mark: true, appId: '1BMIQA5KVH.HomeFrame' },
     { id: 'stremio', name: 'Stremio', mark: true, appId: 'IkWsFHtOY9.Stremio' },
     { id: 'netflix', name: 'Netflix', mark: true, appId: 'org.tizen.netflix-app' },
     { id: 'disneyplus', name: 'Disney+', mark: true, appId: 'MCmYXNxgcu.DisneyPlus' },
@@ -26,10 +27,10 @@
     { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' }
   ];
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
-  var DEFAULT_HOME = ['samsung', 'netflix', 'disneyplus', 'youtube', 'appletv', 'primevideo'];
+  var DEFAULT_HOME = ['samsung', 'homeframe', 'netflix', 'disneyplus', 'youtube', 'appletv', 'primevideo'];
   /* Brand-coloured launcher tiles: {bg, ink}. Marks are the existing monochrome paths, recoloured. */
   var BRAND_TILES = {
-    samsung: { bg: '#1428a0', ink: '#ffffff' }, netflix: { bg: '#000000', ink: '#e50914' },
+    samsung: { bg: '#1428a0', ink: '#ffffff' }, homeframe: { bg: '#18bcf2', ink: '#ffffff' }, netflix: { bg: '#000000', ink: '#e50914' },
     youtube: { bg: '#ffffff', ink: '#ff0000' }, disneyplus: { bg: '#0a1c64', ink: '#ffffff' },
     appletv: { bg: '#000000', ink: '#ffffff' }, primevideo: { bg: '#1399ff', ink: '#ffffff' },
     applemusic: { bg: '#fa233b', ink: '#ffffff' }, abciview: { bg: '#ffffff', ink: '#111111' },
@@ -371,6 +372,8 @@
     if (!h.length) h = DEFAULT_HOME.slice();
     /* One-time: surface the Samsung Home shortcut on modern layouts saved before it existed. */
     else if (!s.sys1 && s.look && typeof s.look === 'object' && h.indexOf('samsung') < 0 && h.length < CAP) h.unshift('samsung');
+    /* One-time: add the HomeFrame (Home Assistant) tile after Samsung Home. */
+    if (s.look && typeof s.look === 'object' && !s.sys2 && h.indexOf('homeframe') < 0 && h.length < CAP) h.splice(h.indexOf('samsung') + 1, 0, 'homeframe');
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
@@ -378,13 +381,13 @@
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
       home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
-      mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'), sys1: true
+      mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'), sys1: true, sys2: true
     };
   }
   function serialise(c) {
     var out = {}, id;
     Object.keys(c).forEach(function (key) { out[key] = c[key]; });
-    out.version = 2; out.sys1 = true; out.look = lookOf(c); out.dock = c.home.slice(); out.wallpaper = c.wall;
+    out.version = 2; out.sys1 = true; out.sys2 = true; out.look = lookOf(c); out.dock = c.home.slice(); out.wallpaper = c.wall;
     out.theme = c.layout === 'list' ? 'list' : 'shore';
     out.appRecords = [];
     c.home.concat(c.recent).forEach(function (key) {
